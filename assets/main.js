@@ -111,21 +111,35 @@ const escapeHtml = (str) =>
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
   }[c]));
 
-const normalize = (str) => String(str).toLowerCase().replace(/\s+/g, '');
+/* 仅去掉首尾空白，保留内部空格：高亮靠下标切片，不能压缩长度 */
+const tidy = (str) => String(str).trim();
 
-/* 高亮搜索命中 */
+/* 精确转义，只转换范围内的字符，保证切片下标与原文一一对应 */
+function escapeSlice(text, start, end) {
+  return text.slice(start, end).replace(/[&<>"']/g, (c) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  }[c]));
+}
+
+/* 高亮搜索命中：返回 HTML 字符串 */
 function highlight(text, keyword) {
-  const safe = escapeHtml(text);
-  const kw = normalize(keyword);
-  if (!kw) return safe;
-  const idx = normalize(text).indexOf(kw);
-  if (idx < 0) return safe;
-  // 用原始字符串切片再转义，避免把 HTML 标签切坏
+  const raw = String(text);
+  const kw = tidy(keyword).toLowerCase();
+  if (!kw) return escapeSlice(raw, 0, raw.length);
+  const idx = raw.toLowerCase().indexOf(kw);
+  if (idx < 0) return escapeSlice(raw, 0, raw.length);
   return (
-    escapeHtml(text.slice(0, idx)) +
-    '<mark>' + escapeHtml(text.slice(idx, idx + kw.length)) + '</mark>' +
-    escapeHtml(text.slice(idx + kw.length))
+    escapeSlice(raw, 0, idx) +
+    '<mark>' + escapeSlice(raw, idx, idx + kw.length) + '</mark>' +
+    escapeSlice(raw, idx + kw.length, raw.length)
   );
+}
+
+/* 高亮搜索命中：直接设置到 DOM，从 textContent 取原文，避开 dataset 大小写归一化 */
+function highlightInto(el, keyword) {
+  if (!el) return;
+  if (el.dataset.raw === undefined) el.dataset.raw = el.textContent;
+  el.innerHTML = highlight(el.dataset.raw, keyword);
 }
 
 /* ---------- 渲染大卡片 ---------- */
@@ -223,33 +237,31 @@ function initSearch() {
   const cards = () => Array.from(grid.querySelectorAll('.card'));
 
   const run = () => {
-    const kw = normalize(input.value);
+    const keyword = input.value;
+    const needle = tidy(keyword).toLowerCase();
     let visible = 0;
 
     cards().forEach((card) => {
-      const hit = !kw || card.dataset.key.includes(kw);
+      const hit = !needle || (card.dataset.key || '').includes(needle);
       card.classList.toggle('is-hidden', !hit);
       if (hit) visible += 1;
 
       // 标题命中时高亮
-      const titleEl = card.querySelector('.card-title');
-      const raw = card.dataset.titleRaw || titleEl.textContent;
-      card.dataset.titleRaw = raw;
-      titleEl.innerHTML = highlight(raw, kw);
+      highlightInto(card.querySelector('.card-title'), keyword);
     });
 
     // 链接列表按关键词同步过滤分组
     document.querySelectorAll('.link-group').forEach((group) => {
       let groupHit = 0;
       group.querySelectorAll('.link-item').forEach((li) => {
-        const hit = !kw || li.dataset.key.includes(kw);
+        const hit = !needle || (li.dataset.key || '').includes(needle);
         li.hidden = !hit;
         if (hit) groupHit += 1;
       });
       group.hidden = groupHit === 0;
     });
 
-    if (empty) empty.hidden = visible > 0 || !kw;
+    if (empty) empty.hidden = visible > 0 || !needle;
   };
 
   input.addEventListener('input', run);
