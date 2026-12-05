@@ -1,5 +1,16 @@
 {
-  "version": 1,
+  "version": 2,
+  "info": {
+    "name": "RICARDO'S SPACE",
+    "subtitle": "RICARDO'S SPACE",
+    "iconText": "i",
+    "iconImage": "",
+    "eyebrow": "PERSONAL NAVIGATION",
+    "title": "个人\n导航站",
+    "description": "记录我在这个世界上的所有去处：\n博客 · 相册 · 作品 · 还有更多。"
+  },
+  "articles": [],
+  "featuredArticleIds": [],
   "cards": [
     {
       "id": "blog",
@@ -21,9 +32,9 @@
     },
     {
       "id": "lab",
-      "title": "项目",
+      "title": "AI生图",
       "desc": "作品与实验场",
-      "icon": "🧪",
+      "icon": "🗺️",
       "url": "",
       "color": "#e06a2b",
       "bg": "#fdf2ea"
@@ -38,6 +49,5 @@
       "bg": "#fff6e6"
     }
   ],
-  "links": [],
-  "recent": []
+  "links": []
 }
