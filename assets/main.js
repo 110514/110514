@@ -1,83 +1,5 @@
-/* =========================================================
-   iouu.cc · 个人导航站
-   ---------------------------------------------------------
-   ★ 日常只改这个文件即可：
-     1. CARDS   → 四张大卡片（博客 / 相册 / 项目 / 收藏）
-     2. LINKS   → 卡片下方的小链接列表（按分类）
-     3. RECENT  → 右侧「最近更新」
-   链接写空字符串 ""，就会显示为「待添加」，不会产生死链。
-   ========================================================= */
-
+/* iouu.cc 导航页，公开内容由 data/site.json 提供。 */
 'use strict';
-
-/* ---------------------------------------------------------
-   1. 大卡片
-   url 留空 = 该项还没建，卡片显示为「待建设」且不可点击
-   --------------------------------------------------------- */
-const CARDS = [
-  {
-    id: 'blog',
-    title: '博客',
-    desc: '记录思考与生活',
-    icon: '📝',
-    url: 'https://blog.iouu.cc/',
-    color: '#2f6bff',
-    bg: '#eef3ff',
-  },
-  {
-    id: 'gallery',
-    title: '相册',
-    desc: '照片与回忆存档',
-    icon: '📷',
-    url: 'https://gallery.iouu.cc/',
-    color: '#0f9d6e',
-    bg: '#eafaf3',
-  },
-  {
-    id: 'lab',
-    title: '项目',
-    desc: '作品与实验场',
-    icon: '🧪',
-    url: '',
-    color: '#e06a2b',
-    bg: '#fdf2ea',
-  },
-  {
-    id: 'star',
-    title: '收藏',
-    desc: '值得回看的东西',
-    icon: '⭐',
-    url: '',
-    color: '#d99400',
-    bg: '#fff6e6',
-  },
-];
-
-/* ---------------------------------------------------------
-   2. 站点链接列表（按分类）
-   目前没有确切要放的外部站点，所以先全部留空。
-   以后想加分类，照下面格式追加即可：
-
-   { title: '开发', items: [
-       { name: 'GitHub', url: 'https://github.com', desc: '代码托管' },
-   ]},
-   --------------------------------------------------------- */
-const LINKS = [];
-
-/* ---------------------------------------------------------
-   3. 右侧「最近更新」（示例数据，可整段替换或清空为 []）
-   --------------------------------------------------------- */
-const RECENT = [
-  { date: '12/03', title: '关于 DNS 的一些笔记', tag: 'BLOG', url: '' },
-  { date: '11/28', title: '2026 冬季影像', tag: 'GALLERY', url: '' },
-  { date: '11/15', title: '用 Pillow 做原型图', tag: 'BLOG', url: '' },
-  { date: '10/30', title: '整理了一下相册结构', tag: 'GALLERY', url: '' },
-  { date: '10/12', title: '新的实验室页面', tag: 'PROJECT', url: '' },
-];
-
-/* =========================================================
-   以下为渲染逻辑，一般不需要改
-   ========================================================= */
 
 const root = document.documentElement;
 const $ = (sel, ctx) => (ctx || document).querySelector(sel);
@@ -142,19 +64,32 @@ function highlightInto(el, keyword) {
   el.innerHTML = highlight(el.dataset.raw, keyword);
 }
 
+function renderNav(cards) {
+  const nav = $('#mainNav');
+  for (const card of cards) {
+    const item = document.createElement(card.url ? 'a' : 'span');
+    item.className = card.url ? 'nav-link' : 'nav-link is-disabled';
+    item.textContent = card.title;
+    if (card.url) item.href = card.url;
+    nav.append(item);
+  }
+}
+
 /* ---------- 渲染大卡片 ---------- */
-function renderCards() {
+function renderCards(data) {
   const grid = $('#cardGrid');
   if (!grid) return;
 
-  grid.innerHTML = CARDS.map((card) => {
+  const cards = Array.isArray(data.cards) ? data.cards : [];
+
+  grid.innerHTML = cards.map((card) => {
     const hasLink = Boolean(card.url);
     const tag = hasLink ? '' : '<span class="card-tag">待建设</span>';
-    const icon = `<span class="card-icon" aria-hidden="true">${escapeHtml(card.icon)}</span>`;
+    const icon = `<span class="card-icon" aria-hidden="true">${escapeHtml(card.icon || '')}</span>`;
     const text = `
-      <h3 class="card-title">${escapeHtml(card.title)}</h3>
+      <h3 class="card-title">${escapeHtml(card.title || '')}</h3>
       <p class="card-desc">${escapeHtml(card.desc || '')}</p>`;
-    const style = `--card-accent:${card.color};--icon-bg:${card.bg || 'transparent'};`;
+    const style = `--card-accent:${escapeHtml(card.color || '#2f6bff')};--icon-bg:${escapeHtml(card.bg || 'transparent')};`;
     const searchKey = [card.title, card.desc, card.id].join(' ').toLowerCase();
 
     if (!hasLink) {
@@ -171,11 +106,12 @@ function renderCards() {
 }
 
 /* ---------- 渲染链接列表 ---------- */
-function renderLinks() {
+function renderLinks(data) {
   const wrap = $('#linkSections');
   if (!wrap) return;
 
-  const groups = LINKS.filter((g) => g && Array.isArray(g.items) && g.items.length);
+  const groups = (Array.isArray(data.links) ? data.links : [])
+    .filter((g) => g && Array.isArray(g.items) && g.items.length);
 
   if (!groups.length) {
     // 没有任何链接时整块隐藏，页面保持干净
@@ -207,19 +143,21 @@ function renderLinks() {
 }
 
 /* ---------- 渲染最近更新 ---------- */
-function renderRecent() {
+function renderRecent(data) {
   const list = $('#recentList');
   if (!list) return;
 
-  if (!RECENT.length) {
+  const recent = Array.isArray(data.recent) ? data.recent : [];
+
+  if (!recent.length) {
     list.innerHTML = '<li class="recent-item is-empty"><span class="recent-title">暂无更新</span></li>';
     return;
   }
 
-  list.innerHTML = RECENT.map((item) => {
+  list.innerHTML = recent.map((item) => {
     const inner = `
-      <span class="recent-date">${escapeHtml(item.date)}</span>
-      <span class="recent-title" title="${escapeHtml(item.title)}">${escapeHtml(item.title)}</span>
+      <span class="recent-date">${escapeHtml(item.date || '')}</span>
+      <span class="recent-title" title="${escapeHtml(item.title || '')}">${escapeHtml(item.title || '')}</span>
       ${item.tag ? `<span class="recent-tag">${escapeHtml(item.tag)}</span>` : ''}`;
     return item.url
       ? `<li class="recent-item"><a href="${escapeHtml(item.url)}">${inner}</a></li>`
@@ -232,7 +170,7 @@ function initSearch() {
   const input = $('#siteSearch');
   const grid = $('#cardGrid');
   const empty = $('#emptyState');
-  if (!input) return;
+  if (!input || !grid) return;
 
   const cards = () => Array.from(grid.querySelectorAll('.card'));
 
@@ -259,6 +197,7 @@ function initSearch() {
         if (hit) groupHit += 1;
       });
       group.hidden = groupHit === 0;
+      visible += groupHit;
     });
 
     if (empty) empty.hidden = visible > 0 || !needle;
@@ -286,13 +225,20 @@ function initSearch() {
 }
 
 /* ---------- 启动 ---------- */
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
   initTheme();
-  renderCards();
-  renderLinks();
-  renderRecent();
+  const preview = document.getElementById('previewData');
+  try {
+    const data = preview && window !== window.top
+      ? SiteData.clean(JSON.parse(preview.textContent))
+      : await SiteData.load();
+    renderNav(data.cards);
+    renderCards(data);
+    renderLinks(data);
+    renderRecent(data);
+  } catch (error) {
+    console.warn('无法加载导航数据，已显示默认首页。', error);
+  }
   initSearch();
-
-  const year = $('#year');
-  if (year) year.textContent = String(new Date().getFullYear());
+  $('#year').textContent = String(new Date().getFullYear());
 });

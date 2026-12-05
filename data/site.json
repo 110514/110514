@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "cards": [
+    {
+      "id": "blog",
+      "title": "博客",
+      "desc": "记录思考与生活",
+      "icon": "📝",
+      "url": "",
+      "color": "#2f6bff",
+      "bg": "#eef3ff"
+    },
+    {
+      "id": "gallery",
+      "title": "相册",
+      "desc": "照片与回忆存档",
+      "icon": "📷",
+      "url": "",
+      "color": "#0f9d6e",
+      "bg": "#eafaf3"
+    },
+    {
+      "id": "lab",
+      "title": "项目",
+      "desc": "作品与实验场",
+      "icon": "🧪",
+      "url": "",
+      "color": "#e06a2b",
+      "bg": "#fdf2ea"
+    },
+    {
+      "id": "star",
+      "title": "收藏",
+      "desc": "值得回看的东西",
+      "icon": "⭐",
+      "url": "",
+      "color": "#d99400",
+      "bg": "#fff6e6"
+    }
+  ],
+  "links": [],
+  "recent": []
+}

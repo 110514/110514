@@ -79,6 +79,8 @@ body {
   transition: background-color .3s var(--ease), color .3s var(--ease);
 }
 
+[hidden] { display: none !important; }
+
 a { color: inherit; text-decoration: none; }
 
 button,

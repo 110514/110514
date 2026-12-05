@@ -37,13 +37,8 @@
         </span>
       </a>
 
-      <!-- 无跳转目标的导航项保持无链接状态 -->
-      <nav class="main-nav" aria-label="主导航">
-        <a class="nav-link is-active" href="./">首页</a>
-        <a class="nav-link" href="https://blog.iouu.cc/">博客</a>
-        <a class="nav-link" href="https://gallery.iouu.cc/">相册</a>
-        <span class="nav-link is-disabled" aria-disabled="true" title="项目尚未上线">项目</span>
-        <span class="nav-link is-disabled" aria-disabled="true" title="关于页尚未建好">关于</span>
+      <nav class="main-nav" id="mainNav" aria-label="主导航">
+        <a class="nav-link is-active" href="./" aria-current="page">首页</a>
       </nav>
     </div>
 
@@ -86,8 +81,13 @@
         <kbd class="search-kbd" aria-hidden="true">/</kbd>
       </div>
 
-      <!-- 卡片网格：内容由 main.js 的 CARD_GROUPS 渲染 -->
-      <div id="cardGrid" class="card-grid"></div>
+      <!-- 卡片网格：内容由 assets/main.js 渲染；下方为静态兜底（零 JS 也有内容） -->
+      <div id="cardGrid" class="card-grid">
+        <div class="card is-empty" data-key="博客 记录思考与生活 blog" style="--card-accent:#2f6bff;--icon-bg:#eef3ff;"><span class="card-tag">待建设</span><span class="card-icon" aria-hidden="true">📝</span><div class="card-text"><h3 class="card-title">博客</h3><p class="card-desc">记录思考与生活</p></div></div>
+        <div class="card is-empty" data-key="相册 照片与回忆存档 gallery" style="--card-accent:#0f9d6e;--icon-bg:#eafaf3;"><span class="card-tag">待建设</span><span class="card-icon" aria-hidden="true">📷</span><div class="card-text"><h3 class="card-title">相册</h3><p class="card-desc">照片与回忆存档</p></div></div>
+        <div class="card is-empty" data-key="项目 作品与实验场 lab" style="--card-accent:#e06a2b;--icon-bg:#fdf2ea;"><span class="card-tag">待建设</span><span class="card-icon" aria-hidden="true">🧪</span><div class="card-text"><h3 class="card-title">项目</h3><p class="card-desc">作品与实验场</p></div></div>
+        <div class="card is-empty" data-key="收藏 值得回看的东西 star" style="--card-accent:#d99400;--icon-bg:#fff6e6;"><span class="card-tag">待建设</span><span class="card-icon" aria-hidden="true">⭐</span><div class="card-text"><h3 class="card-title">收藏</h3><p class="card-desc">值得回看的东西</p></div></div>
+      </div>
 
       <p id="emptyState" class="empty-state" hidden>
         没有找到相关卡片，换个关键词试试吧。
@@ -95,7 +95,7 @@
 
       <!-- ====== 站点链接列表：数据在 assets/main.js 的 LINKS 里维护 ====== -->
       <!-- 空数组时不渲染任何分组，页面只留上面的卡片 -->
-      <section class="links" id="linkSections" aria-label="站点链接"></section>
+      <section class="links" id="linkSections" hidden aria-label="站点链接"></section>
     </section>
 
     <!-- ================= 右栏：最近更新 ================= -->
@@ -105,8 +105,7 @@
           <h2 id="recentTitle">最近更新</h2>
           <span class="sidebar-badge">RECENT</span>
         </div>
-        <ol id="recentList" class="recent-list"></ol>
-        <p class="sidebar-note">数据为示例，编辑 <code>assets/main.js</code> 中的 <code>RECENT</code> 即可替换。</p>
+        <ol id="recentList" class="recent-list"><li class="recent-item is-empty"><span class="recent-title">暂无更新</span></li></ol>
       </div>
     </aside>
   </main>
@@ -117,6 +116,7 @@
     <p class="footer-right">Powered by HTML &amp; GitHub Pages</p>
   </footer>
 
+  <script src="./assets/site-data.js" defer></script>
   <script src="./assets/main.js" defer></script>
 </body>
 </html>
