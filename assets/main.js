@@ -1,31 +1,7 @@
 /* iouu.cc 导航页，公开内容由 data/site.json 提供。 */
 'use strict';
 
-const root = document.documentElement;
 const $ = (sel, ctx) => (ctx || document).querySelector(sel);
-
-/* ---------- 主题 ---------- */
-const THEME_KEY = 'iouu-theme';
-
-function applyTheme(theme) {
-  root.dataset.theme = theme;
-  const btn = $('#themeToggle');
-  if (btn) btn.setAttribute('aria-pressed', String(theme === 'dark'));
-}
-
-function initTheme() {
-  let saved = null;
-  try { saved = localStorage.getItem(THEME_KEY); } catch (_) { /* 隐私模式 */ }
-
-  const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-  applyTheme(saved || (prefersDark ? 'dark' : 'light'));
-
-  $('#themeToggle')?.addEventListener('click', () => {
-    const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
-    applyTheme(next);
-    try { localStorage.setItem(THEME_KEY, next); } catch (_) { /* ignore */ }
-  });
-}
 
 /* ---------- 工具 ---------- */
 const escapeHtml = (str) =>
@@ -255,7 +231,6 @@ function initSearch() {
 
 /* ---------- 启动 ---------- */
 document.addEventListener('DOMContentLoaded', async () => {
-  initTheme();
   const preview = document.getElementById('previewData');
   try {
     const data = preview && window !== window.top

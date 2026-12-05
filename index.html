@@ -20,7 +20,7 @@
   <!-- 内联 SVG favicon，省一个请求 -->
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%232f6bff'/%3E%3Ctext x='32' y='44' font-family='system-ui,sans-serif' font-size='34' font-weight='700' text-anchor='middle' fill='white'%3Ei%3C/text%3E%3C/svg%3E" />
 
-  <link rel="stylesheet" href="./assets/style.css?v=2" />
+  <link rel="stylesheet" href="./assets/style.css?v=4" />
 </head>
 
 <body>
@@ -38,11 +38,12 @@
 
     <nav class="main-nav" id="mainNav" aria-label="主导航">
       <a class="nav-link is-active" href="./" aria-current="page">首页</a>
+      <a class="nav-link" href="./ai-studio/">AI 生图</a>
     </nav>
 
     <div class="header-actions">
       <a class="site-login" href="./admin.html">登录</a>
-      <button class="theme-toggle" id="themeToggle" type="button" aria-label="切换深色模式" aria-pressed="false">
+      <button class="theme-toggle" id="themeToggle" type="button" aria-label="深色模式" aria-pressed="false" title="切换深色模式">
         <span class="theme-icon theme-icon--sun" aria-hidden="true">☀</span>
         <span class="theme-icon theme-icon--moon" aria-hidden="true">☾</span>
       </button>
@@ -117,6 +118,7 @@
 
   <script src="./assets/site-data.js?v=2" defer></script>
   <!-- preview-data -->
-  <script src="./assets/main.js?v=2" defer></script>
+  <script src="./assets/theme.js" defer></script>
+  <script src="./assets/main.js?v=4" defer></script>
 </body>
 </html>

@@ -411,9 +411,10 @@ function updatePreview() {
     try {
       const payload = serializeForScript(SiteData.clean(DATA.current));
       const marker = '<!-- preview-data -->';
-      $('#previewFrame').srcdoc = previewTemplate.replace(marker, () =>
-        `<script id="previewData" type="application/json">${payload}</script>${marker}`
-      );
+      const theme = document.documentElement.dataset.theme;
+      $('#previewFrame').srcdoc = previewTemplate
+        .replace('data-theme="light"', `data-theme="${theme}"`)
+        .replace(marker, () => `<script id="previewData" type="application/json">${payload}</script>${marker}`);
       status.textContent = '';
     } catch (error) {
       status.textContent = error.message;
@@ -725,6 +726,7 @@ async function bootAdmin() {
   bindCardEvents();
   bindLinkEvents();
   bindRecentEvents();
+  document.addEventListener('iouu-theme-change', updatePreview);
 
   $('#btnAddCard').addEventListener('click', () => {
     DATA.snapshot();
@@ -809,10 +811,6 @@ async function bootAdmin() {
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
-  const theme = localStorage.getItem('iouu-theme')
-    || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-  document.documentElement.dataset.theme = theme;
-
   $('#loginForm').addEventListener('submit', handleLogin);
   if (isLoggedIn()) {
     await enterAdmin();

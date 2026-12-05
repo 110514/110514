@@ -6,6 +6,7 @@
 
 /* ---------- 设计令牌 ---------- */
 :root {
+  color-scheme: light;
   --accent: #2f6bff;
   --accent-soft: #eef3ff;
 
@@ -37,6 +38,7 @@
 
 /* ---------- 深色主题 ---------- */
 [data-theme="dark"] {
+  color-scheme: dark;
   --accent: #6ea8ff;
   --accent-soft: #17233f;
 
@@ -242,10 +244,10 @@ input { font: inherit; color: inherit; }
 .theme-toggle:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
 
 .theme-icon { grid-area: 1 / 1; font-size: 16px; transition: opacity .2s var(--ease), transform .3s var(--ease); }
-[data-theme="light"] .theme-icon--sun { opacity: 1; transform: rotate(0); }
-[data-theme="light"] .theme-icon--moon { opacity: 0; transform: rotate(-40deg); }
-[data-theme="dark"] .theme-icon--sun { opacity: 0; transform: rotate(40deg); }
-[data-theme="dark"] .theme-icon--moon { opacity: 1; transform: rotate(0); }
+[data-theme="light"] .theme-icon--sun { opacity: 0; transform: rotate(40deg); }
+[data-theme="light"] .theme-icon--moon { opacity: 1; transform: rotate(0); }
+[data-theme="dark"] .theme-icon--sun { opacity: 1; transform: rotate(0); }
+[data-theme="dark"] .theme-icon--moon { opacity: 0; transform: rotate(-40deg); }
 
 /* =========================================================
    主体两栏

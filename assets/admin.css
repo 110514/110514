@@ -8,12 +8,19 @@ body.admin {
   min-height: 100vh;
 }
 
+.admin-theme-toggle {
+  position: fixed;
+  top: 14px;
+  right: 28px;
+  z-index: 25;
+}
+
 /* ---------- 登录门 ---------- */
 .login-gate {
   min-height: 100vh;
   display: grid;
   place-items: center;
-  padding: 24px;
+  padding: 66px 24px 24px;
 }
 
 .login-card {
@@ -125,7 +132,8 @@ body.admin {
   display: flex;
   align-items: center;
   gap: 18px;
-  padding: 14px 28px;
+  min-height: 69px;
+  padding: 14px 82px 14px 28px;
   background: color-mix(in srgb, var(--bg) 88%, transparent);
   backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--line);
@@ -425,7 +433,8 @@ body.admin {
 .btn:disabled { opacity: .5; cursor: default; transform: none; box-shadow: none; }
 
 @media (max-width: 650px) {
-  .admin-header { position: static; flex-wrap: wrap; padding-inline: 16px; }
+  .admin-theme-toggle { right: 16px; }
+  .admin-header { position: static; flex-wrap: wrap; padding-inline: 16px 70px; }
   .admin-actions { margin-left: 0; }
   .admin-body { padding-inline: 12px; }
   .preview-wrap { position: static; }
