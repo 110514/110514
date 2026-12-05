@@ -20,7 +20,7 @@
   <!-- 内联 SVG favicon，省一个请求 -->
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%232f6bff'/%3E%3Ctext x='32' y='44' font-family='system-ui,sans-serif' font-size='34' font-weight='700' text-anchor='middle' fill='white'%3Ei%3C/text%3E%3C/svg%3E" />
 
-  <link rel="stylesheet" href="./assets/style.css" />
+  <link rel="stylesheet" href="./assets/style.css?v=2" />
 </head>
 
 <body>
@@ -28,32 +28,33 @@
 
   <!-- ================= 顶部导航 ================= -->
   <header class="site-header">
-    <div class="header-inner">
-      <a class="brand" href="./" aria-label="返回首页">
-        <span class="brand-mark" aria-hidden="true">i</span>
-        <span class="brand-text">
-          <strong>iouu.cc</strong>
-          <small>RICARDO'S SPACE</small>
-        </span>
-      </a>
+    <a class="brand" href="./" aria-label="返回首页">
+      <span class="brand-mark" id="brandMark" aria-hidden="true">i</span>
+      <span class="brand-text">
+        <strong id="siteName">iouu.cc</strong>
+        <small id="siteSubtitle">RICARDO'S SPACE</small>
+      </span>
+    </a>
 
-      <nav class="main-nav" id="mainNav" aria-label="主导航">
-        <a class="nav-link is-active" href="./" aria-current="page">首页</a>
-      </nav>
+    <nav class="main-nav" id="mainNav" aria-label="主导航">
+      <a class="nav-link is-active" href="./" aria-current="page">首页</a>
+    </nav>
+
+    <div class="header-actions">
+      <a class="site-login" href="./admin.html">登录</a>
+      <button class="theme-toggle" id="themeToggle" type="button" aria-label="切换深色模式" aria-pressed="false">
+        <span class="theme-icon theme-icon--sun" aria-hidden="true">☀</span>
+        <span class="theme-icon theme-icon--moon" aria-hidden="true">☾</span>
+      </button>
     </div>
-
-    <button class="theme-toggle" id="themeToggle" type="button" aria-label="切换深色模式" aria-pressed="false">
-      <span class="theme-icon theme-icon--sun" aria-hidden="true">☀</span>
-      <span class="theme-icon theme-icon--moon" aria-hidden="true">☾</span>
-    </button>
   </header>
 
   <main id="main" class="page">
     <!-- ================= 左栏：标题 + 卡片 ================= -->
     <section class="hero" aria-labelledby="heroTitle">
-      <p class="eyebrow">
+      <p class="eyebrow" id="heroEyebrow">
         <span class="eyebrow-dot" aria-hidden="true"></span>
-        PERSONAL NAVIGATION
+        <span id="heroEyebrowText">PERSONAL NAVIGATION</span>
       </p>
 
       <h1 class="hero-title" id="heroTitle">
@@ -61,10 +62,8 @@
         <span class="line line--accent">导航站</span>
       </h1>
 
-      <p class="hero-desc">
-        记录我在这个世界上的所有去处：<br />
-        博客 · 相册 · 作品 · 还有更多。
-      </p>
+      <p class="hero-desc" id="heroDescription">记录我在这个世界上的所有去处：
+博客 · 相册 · 作品 · 还有更多。</p>
 
       <!-- 搜索：实时过滤卡片 -->
       <div class="search" role="search">
@@ -93,7 +92,7 @@
         没有找到相关卡片，换个关键词试试吧。
       </p>
 
-      <!-- ====== 站点链接列表：数据在 assets/main.js 的 LINKS 里维护 ====== -->
+      <!-- ====== 站点链接列表：数据来自站点配置 ====== -->
       <!-- 空数组时不渲染任何分组，页面只留上面的卡片 -->
       <section class="links" id="linkSections" hidden aria-label="站点链接"></section>
     </section>
@@ -116,7 +115,8 @@
     <p class="footer-right">Powered by HTML &amp; GitHub Pages</p>
   </footer>
 
-  <script src="./assets/site-data.js" defer></script>
-  <script src="./assets/main.js" defer></script>
+  <script src="./assets/site-data.js?v=2" defer></script>
+  <!-- preview-data -->
+  <script src="./assets/main.js?v=2" defer></script>
 </body>
 </html>

@@ -78,8 +78,11 @@ const DATA = {
     const draft = localStorage.getItem(DRAFT_KEY);
     if (draft) {
       try {
-        this.current = JSON.parse(draft);
-        if (this.current?.version === 1 && ['cards', 'links', 'recent'].every((key) => Array.isArray(this.current[key]))) return;
+        const saved = SiteData.upgrade(JSON.parse(draft));
+        if (saved.info && ['cards', 'links', 'articles', 'featuredArticleIds'].every((key) => Array.isArray(saved[key]))) {
+          this.current = saved;
+          return;
+        }
       } catch { /* 旧草稿无法读取时使用发布数据 */ }
     }
     this.current = await SiteData.load();
@@ -100,6 +103,7 @@ const DATA = {
       return;
     }
     this.current = this.undoStack.pop();
+    editArticle();
     this.persist();
     renderAll();
     updatePreview();
@@ -245,31 +249,150 @@ function renderLinkList() {
     </div>`).join('');
 }
 
-/* ================= 渲染：最近更新 ================= */
-function renderRecentList() {
-  const wrap = $('#recentList');
-  const items = DATA.current.recent;
-  $('#recentCount').textContent = String(items.length);
+function bindEditorTabs() {
+  const list = $('#editorTabs');
+  const tabs = $$('[role="tab"]', list);
+  function activate(selected) {
+    for (const tab of tabs) {
+      const active = tab === selected;
+      tab.setAttribute('aria-selected', String(active));
+      tab.tabIndex = active ? 0 : -1;
+      document.getElementById(tab.getAttribute('aria-controls')).hidden = !active;
+    }
+  }
+  list.addEventListener('click', (event) => {
+    const tab = event.target.closest('[role="tab"]');
+    if (tab) activate(tab);
+  });
+  list.addEventListener('keydown', (event) => {
+    const index = tabs.indexOf(event.target);
+    if (index < 0) return;
+    const last = tabs.length - 1;
+    const next = { ArrowRight: (index + 1) % tabs.length, ArrowLeft: (index + last) % tabs.length, Home: 0, End: last }[event.key];
+    if (typeof next !== 'number') return;
+    event.preventDefault();
+    activate(tabs[next]);
+    tabs[next].focus();
+  });
+}
 
-  if (!items.length) {
-    wrap.innerHTML = '<p class="hint">暂无条目。</p>';
-    return;
+function renderSiteInfoEditor() {
+  for (const field of $$('[data-info]', $('#siteInfoFields'))) {
+    field.value = DATA.current.info[field.dataset.info] ?? '';
+  }
+  renderIconStatus();
+}
+
+function renderIconStatus(message = '') {
+  const hasImage = Boolean(DATA.current.info.iconImage);
+  const status = $('#iconStatus');
+  status.textContent = message || (hasImage ? '当前使用上传的图片。' : '');
+  status.hidden = !status.textContent;
+  $('#btnRemoveIcon').hidden = !hasImage;
+}
+
+function bindSiteInfoEvents() {
+  $('#siteInfoFields').addEventListener('input', (event) => {
+    const field = event.target.closest('[data-info]');
+    if (!field) return;
+    DATA.current.info[field.dataset.info] = field.value;
+    DATA.persist();
+    updatePreview();
+  });
+
+  let upload = 0;
+  $('#infoIconFile').addEventListener('change', (event) => {
+    const file = event.target.files[0];
+    event.target.value = '';
+    if (!file) return;
+    const ticket = ++upload;
+    const info = DATA.current.info;
+    if (!SiteData.iconTypes.includes(file.type) || file.size > SiteData.iconMaxBytes) {
+      renderIconStatus('请选择 128 KB 以内的 PNG、JPG 或 WebP 图片。');
+      return;
+    }
+    const reader = new FileReader();
+    reader.addEventListener('error', () => {
+      if (ticket === upload && DATA.current.info === info) renderIconStatus('读取图片失败，请重新选择。');
+    });
+    reader.addEventListener('load', async () => {
+      try {
+        const source = SiteData.iconImage(reader.result);
+        const image = new Image();
+        image.src = source;
+        await image.decode();
+        if (ticket !== upload || DATA.current.info !== info) return;
+        DATA.snapshot();
+        info.iconImage = source;
+        DATA.persist();
+        renderIconStatus();
+        updatePreview();
+      } catch {
+        if (ticket === upload && DATA.current.info === info) renderIconStatus('保存图片失败，请检查图片格式或浏览器存储空间。');
+      }
+    });
+    reader.readAsDataURL(file);
+  });
+
+  $('#btnRemoveIcon').addEventListener('click', () => {
+    upload += 1;
+    DATA.snapshot();
+    DATA.current.info.iconImage = '';
+    DATA.persist();
+    renderIconStatus();
+    updatePreview();
+    $('#infoIconText').focus();
+  });
+}
+
+let editingArticleId = '';
+
+function editArticle(article) {
+  editingArticleId = article?.id || '';
+  $('#articleFormTitle').textContent = article ? '编辑文章' : '录入文章';
+  $('#btnSaveArticle').textContent = article ? '保存文章' : '录入文章';
+  $('#btnCancelArticle').hidden = !article;
+  $('#articleTitle').value = article?.title || '';
+  $('#articleDate').value = article?.date || '';
+  $('#articleUrl').value = article?.url || '';
+  $('#articleUrl').required = !article || Boolean(article.url);
+}
+
+function renderRecentEditor() {
+  const { articles, featuredArticleIds } = DATA.current;
+  const available = articles.filter((article) => !featuredArticleIds.includes(article.id));
+  const selected = SiteData.featuredArticles(DATA.current);
+  const picker = $('#articleSelect');
+  picker.innerHTML = available.length
+    ? '<option value="">选择一篇文章</option>' + available.map((article) => `<option value="${esc(article.id)}">${esc(article.title)}</option>`).join('')
+    : `<option value="">${articles.length ? '全部文章已加入' : '暂无可选文章'}</option>`;
+  picker.disabled = !available.length;
+  $('#btnFeatureArticle').disabled = !available.length;
+  $('#articleEmpty').hidden = Boolean(articles.length);
+  $('#featuredEmpty').hidden = Boolean(selected.length);
+
+  function articleLabel(article) {
+    return `<span class="article-label"><strong>${esc(article.title)}</strong>${article.date ? `<small>${esc(article.date)}</small>` : ''}</span>`;
   }
 
-  wrap.innerHTML = items.map((item, index) => `
-    <div class="sub-row sub-row--recent">
-      <input type="text" placeholder="日期" data-recent-field="date" data-recent="${index}" value="${esc(item.date)}" />
-      <input type="text" placeholder="标题" data-recent-field="title" data-recent="${index}" value="${esc(item.title)}" />
-      <input type="text" placeholder="标签" data-recent-field="tag" data-recent="${index}" value="${esc(item.tag)}" />
-      <input type="text" placeholder="链接（可留空）" data-recent-field="url" data-recent="${index}" value="${esc(item.url)}" />
-      <button class="btn btn--sm btn--danger" type="button" data-recent-action="delete" data-recent="${index}">删</button>
-    </div>`).join('');
+  $('#articleList').innerHTML = articles.map((article) => `
+    <li>${articleLabel(article)}
+      <button type="button" class="btn btn--sm" data-library-action="edit" data-article-id="${esc(article.id)}">编辑</button>
+      <button type="button" class="btn btn--sm btn--danger" data-library-action="delete" data-article-id="${esc(article.id)}">删除</button>
+    </li>`).join('');
+  $('#featuredList').innerHTML = selected.map((article, index) => `
+    <li>${articleLabel(article)}
+      <button type="button" class="btn btn--sm" aria-label="上移 ${esc(article.title)}" data-feature-action="up" data-index="${index}" ${index === 0 ? 'disabled' : ''}>↑</button>
+      <button type="button" class="btn btn--sm" aria-label="下移 ${esc(article.title)}" data-feature-action="down" data-index="${index}" ${index === selected.length - 1 ? 'disabled' : ''}>↓</button>
+      <button type="button" class="btn btn--sm" data-feature-action="remove" data-index="${index}">移出</button>
+    </li>`).join('');
 }
 
 function renderAll() {
+  renderSiteInfoEditor();
   renderCardList();
   renderLinkList();
-  renderRecentList();
+  renderRecentEditor();
 }
 
 /* ================= 预览 ================= */
@@ -287,7 +410,7 @@ function updatePreview() {
     const status = $('#previewStatus');
     try {
       const payload = serializeForScript(SiteData.clean(DATA.current));
-      const marker = '<script src="./assets/main.js" defer></script>';
+      const marker = '<!-- preview-data -->';
       $('#previewFrame').srcdoc = previewTemplate.replace(marker, () =>
         `<script id="previewData" type="application/json">${payload}</script>${marker}`
       );
@@ -450,26 +573,88 @@ function bindLinkEvents() {
 }
 
 function bindRecentEvents() {
-  const wrap = $('#recentList');
-
-  wrap.addEventListener('input', (e) => {
-    const t = e.target.closest('[data-recent-field]');
-    if (!t) return;
-    DATA.current.recent[t.dataset.recent][t.dataset.recentField] = t.value;
+  function saveArticles() {
     DATA.persist();
-  });
-
-  wrap.addEventListener('click', (e) => {
-    const btn = e.target.closest('[data-recent-action]');
-    if (!btn) return;
-    DATA.snapshot();
-    DATA.current.recent.splice(Number(btn.dataset.recent), 1);
-    DATA.persist();
-    renderRecentList();
+    renderRecentEditor();
     updatePreview();
+  }
+
+  $('#articleForm').addEventListener('submit', (event) => {
+    event.preventDefault();
+    const title = $('#articleTitle').value.trim();
+    const date = $('#articleDate').value.trim();
+    const address = $('#articleUrl').value.trim();
+    const existing = DATA.current.articles.find((article) => article.id === editingArticleId);
+    const url = SiteData.url(address);
+    if (!title || (!url && (address || !existing || existing.url))) {
+      toast('请填写标题和有效的 HTTP 或 HTTPS 文章链接。');
+      return;
+    }
+    DATA.snapshot();
+    if (existing) Object.assign(existing, { title, date, url });
+    else DATA.current.articles.push({ id: uid('post'), title, date, url, tag: 'BLOG' });
+    editArticle();
+    saveArticles();
+    toast(existing ? '已保存文章' : '已录入，可在上方选择展示');
+  });
+  $('#btnCancelArticle').addEventListener('click', () => {
+    editArticle();
+    $('#articleTitle').focus();
   });
 
-  wrap.addEventListener('input', updatePreview);
+  $('#articleList').addEventListener('click', (event) => {
+    const button = event.target.closest('[data-library-action]');
+    if (!button) return;
+    const id = button.dataset.articleId;
+    const index = DATA.current.articles.findIndex((article) => article.id === id);
+    if (index < 0) return;
+    const article = DATA.current.articles[index];
+    if (button.dataset.libraryAction === 'edit') {
+      editArticle(article);
+      $('#articleTitle').focus();
+      return;
+    }
+    if (!window.confirm(`删除「${article.title}」，并从最近更新中移除？`)) return;
+    DATA.snapshot();
+    DATA.current.articles.splice(index, 1);
+    DATA.current.featuredArticleIds = DATA.current.featuredArticleIds.filter((selected) => selected !== id);
+    if (id === editingArticleId) editArticle();
+    saveArticles();
+    $('#articleTitle').focus();
+  });
+
+  $('#articlePicker').addEventListener('submit', (event) => {
+    event.preventDefault();
+    const id = $('#articleSelect').value;
+    const selected = DATA.current.featuredArticleIds;
+    if (selected.includes(id) || !DATA.current.articles.some((article) => article.id === id)) return;
+    DATA.snapshot();
+    selected.push(id);
+    saveArticles();
+    const next = $('#articleSelect').disabled ? $('[data-feature-action="remove"]', $('#featuredList')) : $('#articleSelect');
+    next?.focus();
+  });
+
+  $('#featuredList').addEventListener('click', (event) => {
+    const button = event.target.closest('[data-feature-action]');
+    if (!button) return;
+    const index = Number(button.dataset.index);
+    const action = button.dataset.featureAction;
+    const selected = DATA.current.featuredArticleIds;
+    const target = action === 'up' ? index - 1 : index + 1;
+    if (action !== 'remove' && (target < 0 || target >= selected.length)) return;
+    DATA.snapshot();
+    const [id] = selected.splice(index, 1);
+    if (action !== 'remove') selected.splice(target, 0, id);
+    saveArticles();
+    if (action === 'remove') {
+      $('#articleSelect').focus();
+    } else {
+      const next = $(`[data-feature-action="${action}"][data-index="${target}"]:not(:disabled)`, $('#featuredList'))
+        || $(`[data-feature-action="remove"][data-index="${target}"]`, $('#featuredList'));
+      next?.focus();
+    }
+  });
 }
 
 /* ================= 导出导入 ================= */
@@ -500,6 +685,7 @@ function importJson(text) {
     const data = SiteData.clean(JSON.parse(text));
     DATA.snapshot();
     DATA.current = data;
+    editArticle();
     DATA.persist();
     renderAll();
     updatePreview();
@@ -534,6 +720,8 @@ async function bootAdmin() {
   if (bootAdmin.bound) return;
   bootAdmin.bound = true;
 
+  bindEditorTabs();
+  bindSiteInfoEvents();
   bindCardEvents();
   bindLinkEvents();
   bindRecentEvents();
@@ -563,14 +751,6 @@ async function bootAdmin() {
     updatePreview();
   });
 
-  $('#btnAddRecent').addEventListener('click', () => {
-    DATA.snapshot();
-    DATA.current.recent.unshift({ date: '', title: '', tag: '', url: '' });
-    DATA.persist();
-    renderRecentList();
-    updatePreview();
-  });
-
   $('#btnUndo').addEventListener('click', () => DATA.undo());
 
   $('#btnSave').addEventListener('click', () => {
@@ -584,6 +764,7 @@ async function bootAdmin() {
       const published = await SiteData.load();
       DATA.snapshot();
       DATA.current = published;
+      editArticle();
       DATA.persist();
       renderAll();
       updatePreview();

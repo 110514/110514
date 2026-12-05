@@ -28,10 +28,72 @@ const SiteData = (() => {
     return address;
   }
 
-  function clean(data) {
-    if (!data || data.version !== 1) throw new Error('请选择本后台导出的 site.json（版本 1）');
+  const defaults = Object.freeze({
+    name: 'iouu.cc',
+    subtitle: "RICARDO'S SPACE",
+    iconText: 'i',
+    iconImage: '',
+    eyebrow: 'PERSONAL NAVIGATION',
+    title: '个人\n导航站',
+    description: '记录我在这个世界上的所有去处：\n博客 · 相册 · 作品 · 还有更多。',
+  });
+  const iconMaxBytes = 128 * 1024;
+  const iconTypes = ['image/png', 'image/jpeg', 'image/webp'];
+
+  function iconImage(value) {
+    const source = text(value);
+    if (!source) return '';
+    const match = /^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/]+={0,2})$/.exec(source);
+    const base64 = match?.[2];
+    const bytes = base64 ? base64.length * 3 / 4 - (base64.match(/=+$/)?.[0].length || 0) : 0;
+    if (!base64 || base64.length % 4 || bytes > iconMaxBytes) {
+      throw new Error('图标须为 128 KB 以内的 PNG、JPG 或 WebP 图片');
+    }
+    return source;
+  }
+
+  function upgrade(data) {
+    if (data?.version === 2) return data;
+    if (data?.version !== 1) throw new Error('请选择本后台导出的 site.json');
+    const articles = rows(data.recent, (item) => item, '最近更新').map((item, index) => ({
+      ...item, id: `legacy-${index + 1}`,
+    }));
     return {
-      version: 1,
+      version: 2, info: { ...defaults }, cards: data.cards, links: data.links,
+      articles, featuredArticleIds: articles.map((article) => article.id),
+    };
+  }
+
+  function featuredArticles(data) {
+    const articles = new Map(data.articles.map((article) => [article.id, article]));
+    return data.featuredArticleIds.map((id) => articles.get(id)).filter(Boolean);
+  }
+
+  function clean(input) {
+    const data = upgrade(input);
+    const info = Object.fromEntries(Object.entries(defaults).map(([field, fallback]) => [
+      field, typeof data.info?.[field] === 'string' ? data.info[field].trim() : fallback,
+    ]));
+    info.name ||= defaults.name;
+    info.title ||= defaults.title;
+    info.iconText ||= defaults.iconText;
+    info.iconImage = iconImage(info.iconImage);
+
+    const articleIds = new Set();
+    const articles = rows(data.articles, (item) => {
+      const id = text(item.id);
+      if (!id || articleIds.has(id)) throw new Error('文章标识缺失或重复');
+      articleIds.add(id);
+      return {
+        id, date: text(item.date).trim(), title: text(item.title).trim() || '未命名文章',
+        tag: text(item.tag), url: link(item.url, item.title),
+      };
+    }, '文章');
+    if (!Array.isArray(data.featuredArticleIds)) throw new Error('已选文章格式有误');
+    const featuredArticleIds = [...new Set(data.featuredArticleIds.filter((id) => articleIds.has(id)))];
+
+    return {
+      version: 2, info, articles, featuredArticleIds,
       cards: rows(data.cards, (card) => ({
         id: text(card.id), title: text(card.title).trim() || '未命名板块',
         desc: text(card.desc), icon: text(card.icon), url: link(card.url, card.title),
@@ -43,10 +105,6 @@ const SiteData = (() => {
           name: text(item.name).trim() || '未命名站点', desc: text(item.desc), url: link(item.url, item.name),
         }), '分类链接'),
       }), '链接分类'),
-      recent: rows(data.recent, (item) => ({
-        date: text(item.date), title: text(item.title).trim() || '未命名更新',
-        tag: text(item.tag), url: link(item.url, item.title),
-      }), '最近更新'),
     };
   }
 
@@ -56,5 +114,5 @@ const SiteData = (() => {
     return clean(await response.json());
   }
 
-  return { clean, load, url };
+  return { clean, load, url, upgrade, featuredArticles, iconImage, iconTypes, iconMaxBytes };
 })();

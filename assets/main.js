@@ -64,6 +64,35 @@ function highlightInto(el, keyword) {
   el.innerHTML = highlight(el.dataset.raw, keyword);
 }
 
+function renderSiteInfo(info) {
+  $('#siteName').textContent = info.name;
+  $('#siteSubtitle').textContent = info.subtitle;
+  $('#siteSubtitle').hidden = !info.subtitle;
+
+  const mark = $('#brandMark');
+  mark.textContent = info.iconText;
+  if (info.iconImage) {
+    const image = document.createElement('img');
+    image.alt = '';
+    image.addEventListener('error', () => { mark.textContent = info.iconText; }, { once: true });
+    mark.replaceChildren(image);
+    image.src = info.iconImage;
+  }
+
+  $('#heroEyebrowText').textContent = info.eyebrow;
+  $('#heroEyebrow').hidden = !info.eyebrow;
+  const lines = info.title.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  $('#heroTitle').replaceChildren(...lines.map((line, index) => {
+    const span = document.createElement('span');
+    span.className = index && index === lines.length - 1 ? 'line line--accent' : 'line';
+    span.textContent = line;
+    return span;
+  }));
+  $('#heroDescription').textContent = info.description;
+  $('#heroDescription').hidden = !info.description;
+  document.title = `${info.name} · ${lines.join('')}`;
+}
+
 function renderNav(cards) {
   const nav = $('#mainNav');
   for (const card of cards) {
@@ -147,7 +176,7 @@ function renderRecent(data) {
   const list = $('#recentList');
   if (!list) return;
 
-  const recent = Array.isArray(data.recent) ? data.recent : [];
+  const recent = SiteData.featuredArticles(data);
 
   if (!recent.length) {
     list.innerHTML = '<li class="recent-item is-empty"><span class="recent-title">暂无更新</span></li>';
@@ -156,7 +185,7 @@ function renderRecent(data) {
 
   list.innerHTML = recent.map((item) => {
     const inner = `
-      <span class="recent-date">${escapeHtml(item.date || '')}</span>
+      ${item.date ? `<span class="recent-date">${escapeHtml(item.date)}</span>` : ''}
       <span class="recent-title" title="${escapeHtml(item.title || '')}">${escapeHtml(item.title || '')}</span>
       ${item.tag ? `<span class="recent-tag">${escapeHtml(item.tag)}</span>` : ''}`;
     return item.url
@@ -232,6 +261,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const data = preview && window !== window.top
       ? SiteData.clean(JSON.parse(preview.textContent))
       : await SiteData.load();
+    renderSiteInfo(data.info);
     renderNav(data.cards);
     renderCards(data);
     renderLinks(data);

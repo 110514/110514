@@ -6,8 +6,8 @@
   <title>管理后台 · iouu.cc</title>
   <meta name="robots" content="noindex, nofollow" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%232f6bff'/%3E%3Ctext x='32' y='44' font-family='system-ui,sans-serif' font-size='30' font-weight='700' text-anchor='middle' fill='white'%3E%E2%9A%99%3C/text%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="./assets/style.css" />
-  <link rel="stylesheet" href="./assets/admin.css" />
+  <link rel="stylesheet" href="./assets/style.css?v=2" />
+  <link rel="stylesheet" href="./assets/admin.css?v=2" />
 </head>
 
 <body class="admin">
@@ -15,7 +15,7 @@
   <section class="login-gate" id="loginGate">
     <form class="login-card" id="loginForm" method="post">
       <h1>管理后台</h1>
-      <p>登录后可增删板块，导出数据替换到 GitHub 后线上生效。</p>
+      <p>登录后可编辑网站内容。导出后上传到 GitHub，即可发布改动。</p>
 
       <div class="field">
         <label for="loginUser">账号</label>
@@ -55,10 +55,56 @@
     </header>
 
     <main class="admin-body">
-      <!-- 左：编辑区 -->
-      <div>
-        <!-- 卡片板块 -->
-        <section class="panel">
+      <div class="admin-editor">
+        <div class="editor-tabs" id="editorTabs" role="tablist" aria-label="网站编辑功能">
+          <button type="button" class="editor-tab" id="tabInfo" role="tab" aria-selected="true" aria-controls="panelInfo">网站信息</button>
+          <button type="button" class="editor-tab" id="tabCards" role="tab" aria-selected="false" aria-controls="panelCards" tabindex="-1">板块卡片</button>
+          <button type="button" class="editor-tab" id="tabRecent" role="tab" aria-selected="false" aria-controls="panelRecent" tabindex="-1">最近更新</button>
+          <button type="button" class="editor-tab" id="tabLinks" role="tab" aria-selected="false" aria-controls="panelLinks" tabindex="-1">链接分类</button>
+        </div>
+
+        <section class="panel" id="panelInfo" role="tabpanel" aria-labelledby="tabInfo">
+          <div class="panel-body" id="siteInfoFields">
+            <div class="info-fields">
+              <div class="field">
+                <label for="infoName">站点名称</label>
+                <input id="infoName" data-info="name" type="text" maxlength="60" />
+              </div>
+              <div class="field">
+                <label for="infoSubtitle">站点副标题</label>
+                <input id="infoSubtitle" data-info="subtitle" type="text" maxlength="100" />
+              </div>
+              <div class="field">
+                <label for="infoIconText">图标文字或 Emoji</label>
+                <input id="infoIconText" data-info="iconText" type="text" maxlength="12" />
+              </div>
+              <div class="field">
+                <label for="infoIconFile">图标图片</label>
+                <input id="infoIconFile" type="file" accept="image/png,image/jpeg,image/webp" aria-describedby="iconHint" />
+              </div>
+            </div>
+            <div class="icon-feedback">
+              <p class="hint" id="iconHint">PNG、JPG 或 WebP，最大 128 KB。上传的图片优先显示。</p>
+              <button type="button" class="btn btn--sm" id="btnRemoveIcon" hidden>移除图片</button>
+            </div>
+            <p class="hint" id="iconStatus" role="status" hidden></p>
+            <div class="field">
+              <label for="infoEyebrow">首页引导语</label>
+              <input id="infoEyebrow" data-info="eyebrow" type="text" maxlength="100" />
+            </div>
+            <div class="field">
+              <label for="infoTitle">首页主标题</label>
+              <textarea id="infoTitle" data-info="title" rows="2" maxlength="120" aria-describedby="titleHint"></textarea>
+              <p class="hint" id="titleHint">可输入多行，最后一行使用主题色。</p>
+            </div>
+            <div class="field">
+              <label for="infoDescription">首页简介</label>
+              <textarea id="infoDescription" data-info="description" rows="4" maxlength="1000"></textarea>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel" id="panelCards" role="tabpanel" aria-labelledby="tabCards" hidden>
           <div class="panel-head">
             <h2>板块卡片</h2>
             <span class="count" id="cardCount">0</span>
@@ -75,8 +121,45 @@
           </div>
         </section>
 
-        <!-- 链接分类 -->
-        <section class="panel">
+        <section class="panel" id="panelRecent" role="tabpanel" aria-labelledby="tabRecent" hidden>
+          <div class="panel-body">
+            <h2 class="editor-section-title">首页展示</h2>
+            <p class="hint">从已录入的文章中手动挑选。首页按下方顺序展示。</p>
+            <form class="article-picker" id="articlePicker">
+              <select id="articleSelect" aria-label="选择博客文章" required></select>
+              <button class="btn btn--sm btn--primary" type="submit" id="btnFeatureArticle">加入最近更新</button>
+            </form>
+            <ol class="article-list" id="featuredList"></ol>
+            <p class="hint" id="featuredEmpty">暂无展示文章。</p>
+
+            <div class="article-library">
+              <h2 class="editor-section-title">博客文章</h2>
+              <ul class="article-list" id="articleList"></ul>
+              <p class="hint" id="articleEmpty">暂无可选文章。有文章后可在下方录入。</p>
+              <form id="articleForm">
+                <h3 class="editor-section-title" id="articleFormTitle">录入文章</h3>
+                <div class="info-fields">
+                  <div class="field">
+                    <label for="articleTitle">文章标题</label>
+                    <input id="articleTitle" type="text" maxlength="160" required />
+                  </div>
+                  <div class="field">
+                    <label for="articleDate">日期（可选）</label>
+                    <input id="articleDate" type="text" maxlength="30" placeholder="YYYY-MM-DD" />
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="articleUrl">文章链接</label>
+                  <input id="articleUrl" type="url" placeholder="https://blog.iouu.cc/…" required />
+                </div>
+                <button class="btn btn--sm btn--primary" id="btnSaveArticle" type="submit">录入文章</button>
+                <button class="btn btn--sm" id="btnCancelArticle" type="button" hidden>取消编辑</button>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel" id="panelLinks" role="tabpanel" aria-labelledby="tabLinks" hidden>
           <div class="panel-head">
             <h2>链接分类</h2>
             <span class="count" id="linkCount">0</span>
@@ -92,20 +175,6 @@
           </div>
         </section>
 
-        <!-- 最近更新 -->
-        <section class="panel">
-          <div class="panel-head">
-            <h2>最近更新</h2>
-            <span class="count" id="recentCount">0</span>
-            <div class="panel-actions">
-              <button class="btn btn--sm" type="button" id="btnAddRecent">+ 新增条目</button>
-            </div>
-          </div>
-          <div class="panel-body">
-            <p class="hint">对应右侧「最近更新」时间线。URL 留空则不可点击。</p>
-            <div id="recentList"></div>
-          </div>
-        </section>
       </div>
 
       <!-- 右：预览 -->
@@ -153,7 +222,7 @@
     </div>
   </div>
 
-  <script src="./assets/site-data.js" defer></script>
-  <script src="./assets/admin.js" defer></script>
+  <script src="./assets/site-data.js?v=2" defer></script>
+  <script src="./assets/admin.js?v=2" defer></script>
 </body>
 </html>
