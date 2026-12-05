@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>iouu.cc · Ricardo 的个人导航</title>
+  <meta name="description" content="Ricardo 的个人导航站：博客、相册、项目与收藏，一站直达。" />
+  <meta name="author" content="Ricardo" />
+  <meta name="theme-color" content="#f4f6fb" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0d1117" media="(prefers-color-scheme: dark)" />
+
+  <!-- Open Graph / 分享卡片 -->
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="iouu.cc · Ricardo 的个人导航" />
+  <meta property="og:description" content="博客、相册、项目与收藏，一站直达。" />
+  <meta property="og:url" content="https://iouu.cc/" />
+  <meta property="og:site_name" content="iouu.cc" />
+  <meta name="twitter:card" content="summary" />
+
+  <!-- 内联 SVG favicon，省一个请求 -->
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%232f6bff'/%3E%3Ctext x='32' y='44' font-family='system-ui,sans-serif' font-size='34' font-weight='700' text-anchor='middle' fill='white'%3Ei%3C/text%3E%3C/svg%3E" />
+
+  <link rel="stylesheet" href="./assets/style.css" />
+</head>
+
+<body>
+  <a class="skip-link" href="#main">跳到主要内容</a>
+
+  <!-- ================= 顶部导航 ================= -->
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="./" aria-label="返回首页">
+        <span class="brand-mark" aria-hidden="true">i</span>
+        <span class="brand-text">
+          <strong>iouu.cc</strong>
+          <small>RICARDO'S SPACE</small>
+        </span>
+      </a>
+
+      <!-- 无跳转目标的导航项保持无链接状态 -->
+      <nav class="main-nav" aria-label="主导航">
+        <a class="nav-link is-active" href="./">首页</a>
+        <a class="nav-link" href="https://blog.iouu.cc/">博客</a>
+        <a class="nav-link" href="https://gallery.iouu.cc/">相册</a>
+        <span class="nav-link is-disabled" aria-disabled="true" title="项目尚未上线">项目</span>
+        <span class="nav-link is-disabled" aria-disabled="true" title="关于页尚未建好">关于</span>
+      </nav>
+    </div>
+
+    <button class="theme-toggle" id="themeToggle" type="button" aria-label="切换深色模式" aria-pressed="false">
+      <span class="theme-icon theme-icon--sun" aria-hidden="true">☀</span>
+      <span class="theme-icon theme-icon--moon" aria-hidden="true">☾</span>
+    </button>
+  </header>
+
+  <main id="main" class="page">
+    <!-- ================= 左栏：标题 + 卡片 ================= -->
+    <section class="hero" aria-labelledby="heroTitle">
+      <p class="eyebrow">
+        <span class="eyebrow-dot" aria-hidden="true"></span>
+        PERSONAL NAVIGATION
+      </p>
+
+      <h1 class="hero-title" id="heroTitle">
+        <span class="line">个人</span>
+        <span class="line line--accent">导航站</span>
+      </h1>
+
+      <p class="hero-desc">
+        记录我在这个世界上的所有去处：<br />
+        博客 · 相册 · 作品 · 还有更多。
+      </p>
+
+      <!-- 搜索：实时过滤卡片 -->
+      <div class="search" role="search">
+        <label class="visually-hidden" for="siteSearch">搜索站点</label>
+        <span class="search-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"
+               stroke-linecap="round">
+            <circle cx="11" cy="11" r="7" />
+            <line x1="16.5" y1="16.5" x2="21" y2="21" />
+          </svg>
+        </span>
+        <input id="siteSearch" type="search" placeholder="搜索站点名称或描述…" autocomplete="off"
+               spellcheck="false" />
+        <kbd class="search-kbd" aria-hidden="true">/</kbd>
+      </div>
+
+      <!-- 卡片网格：内容由 main.js 的 CARD_GROUPS 渲染 -->
+      <div id="cardGrid" class="card-grid"></div>
+
+      <p id="emptyState" class="empty-state" hidden>
+        没有找到相关卡片，换个关键词试试吧。
+      </p>
+
+      <!-- ====== 站点链接列表：数据在 assets/main.js 的 LINKS 里维护 ====== -->
+      <!-- 空数组时不渲染任何分组，页面只留上面的卡片 -->
+      <section class="links" id="linkSections" aria-label="站点链接"></section>
+    </section>
+
+    <!-- ================= 右栏：最近更新 ================= -->
+    <aside class="sidebar" aria-labelledby="recentTitle">
+      <div class="sidebar-card">
+        <div class="sidebar-head">
+          <h2 id="recentTitle">最近更新</h2>
+          <span class="sidebar-badge">RECENT</span>
+        </div>
+        <ol id="recentList" class="recent-list"></ol>
+        <p class="sidebar-note">数据为示例，编辑 <code>assets/main.js</code> 中的 <code>RECENT</code> 即可替换。</p>
+      </div>
+    </aside>
+  </main>
+
+  <!-- ================= 页脚 ================= -->
+  <footer class="site-footer">
+    <p>© <span id="year">2026</span> Ricardo · iouu.cc</p>
+    <p class="footer-right">Powered by HTML &amp; GitHub Pages</p>
+  </footer>
+
+  <script src="./assets/main.js" defer></script>
+</body>
+</html>
